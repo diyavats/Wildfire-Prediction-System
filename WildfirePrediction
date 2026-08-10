@@ -1,0 +1,729 @@
+#include <iostream>
+#include <vector>
+#include <list>
+#include <stack>
+#include <queue>
+#include <unordered_map>
+#include <string>
+#include <iomanip>
+
+using namespace std;
+
+
+// stores the information for one California location
+struct Location {
+    string name;
+    string weatherStation;
+
+    double temperature;
+    double humidity;
+    double windSpeed;
+
+    // these are simplified project ratings from 1-10
+    double droughtLevel;
+    double vegetationDryness;
+
+    double riskScore;
+    string riskLevel;
+};
+
+
+// calculates a simple wildfire risk score
+double calculateRisk(Location location) {
+
+    double score = 0;
+
+    // higher temperatures increase fire risk
+    score += location.temperature * 0.8;
+
+    // lower humidity increases fire risk
+    score += (100 - location.humidity) * 0.25;
+
+    // stronger winds can help fires spread
+    score += location.windSpeed * 0.7;
+
+    // drought and dry vegetation increase risk
+    score += location.droughtLevel * 3;
+    score += location.vegetationDryness * 3;
+
+    return score;
+}
+
+
+// decides if the risk is low, medium, or high
+string getRiskLevel(double score) {
+
+    if (score >= 100) {
+        return "HIGH";
+    }
+    else if (score >= 70) {
+        return "MEDIUM";
+    }
+    else {
+        return "LOW";
+    }
+}
+
+
+// displays all of the information for one location
+void displayLocation(Location location) {
+
+    cout << "\nLocation: " << location.name << endl;
+    cout << "Weather Station: " << location.weatherStation << endl;
+
+    cout << "Temperature: " << location.temperature << " F" << endl;
+    cout << "Humidity: " << location.humidity << "%" << endl;
+    cout << "Wind Speed: " << location.windSpeed << " mph" << endl;
+
+    cout << "Drought Level: " << location.droughtLevel << "/10" << endl;
+    cout << "Vegetation Dryness: "
+         << location.vegetationDryness << "/10" << endl;
+
+    cout << fixed << setprecision(1);
+
+    cout << "Risk Score: " << location.riskScore << endl;
+    cout << "Risk Level: " << location.riskLevel << endl;
+}
+
+
+// makes a simple bar visualization
+void displayRiskBar(Location location) {
+
+    cout << left << setw(15) << location.name << " ";
+
+    int numberOfBars = location.riskScore / 5;
+
+    // makes sure the bar does not get too long
+    if (numberOfBars > 30) {
+        numberOfBars = 30;
+    }
+
+    for (int i = 0; i < numberOfBars; i++) {
+        cout << "#";
+    }
+
+    cout << " " << fixed << setprecision(1)
+         << location.riskScore
+         << " (" << location.riskLevel << ")" << endl;
+}
+
+
+// linear search for a city
+int linearSearch(vector<Location> locations, string city) {
+
+    for (int i = 0; i < locations.size(); i++) {
+
+        if (locations[i].name == city) {
+            return i;
+        }
+    }
+
+    return -1;
+}
+
+
+// bubble sort puts the highest wildfire risk first
+void bubbleSort(vector<Location>& locations) {
+
+    for (int i = 0; i < locations.size() - 1; i++) {
+
+        for (int j = 0; j < locations.size() - i - 1; j++) {
+
+            if (locations[j].riskScore <
+                locations[j + 1].riskScore) {
+
+                Location temp = locations[j];
+
+                locations[j] = locations[j + 1];
+
+                locations[j + 1] = temp;
+            }
+        }
+    }
+}
+
+
+// node for the binary search tree
+struct TreeNode {
+
+    Location location;
+
+    TreeNode* left;
+    TreeNode* right;
+};
+
+
+// adds locations into the tree based on risk score
+TreeNode* insertTree(TreeNode* root, Location location) {
+
+    if (root == nullptr) {
+
+        TreeNode* newNode = new TreeNode;
+
+        newNode->location = location;
+        newNode->left = nullptr;
+        newNode->right = nullptr;
+
+        return newNode;
+    }
+
+    // lower risks go left
+    if (location.riskScore < root->location.riskScore) {
+
+        root->left = insertTree(root->left, location);
+    }
+
+    // higher risks go right
+    else {
+
+        root->right = insertTree(root->right, location);
+    }
+
+    return root;
+}
+
+
+// prints the tree from lowest risk to highest
+void displayTree(TreeNode* root) {
+
+    if (root == nullptr) {
+        return;
+    }
+
+    displayTree(root->left);
+
+    cout << root->location.name
+         << " - "
+         << fixed << setprecision(1)
+         << root->location.riskScore
+         << " ("
+         << root->location.riskLevel
+         << ")"
+         << endl;
+
+    displayTree(root->right);
+}
+
+
+// graph for connecting California locations
+// Used AI assistance to help structure the graph traversal and BFS implementation.
+class CaliforniaGraph {
+
+private:
+
+    unordered_map<string, vector<string>> graph;
+
+public:
+
+    // connects two locations
+    void addConnection(string city1, string city2) {
+
+        graph[city1].push_back(city2);
+        graph[city2].push_back(city1);
+    }
+
+
+    // displays connected locations
+    void showConnections(string city) {
+
+        if (graph.find(city) == graph.end()) {
+
+            cout << "\nCity was not found in the graph.\n";
+
+            return;
+        }
+
+        cout << "\nLocations connected to "
+             << city << ":\n";
+
+        for (int i = 0; i < graph[city].size(); i++) {
+
+            cout << "- " << graph[city][i] << endl;
+        }
+    }
+
+
+    // breadth first search through the graph
+    void BFS(string startingCity) {
+
+        if (graph.find(startingCity) == graph.end()) {
+
+            cout << "\nCity was not found in the graph.\n";
+
+            return;
+        }
+
+        queue<string> citiesToVisit;
+
+        unordered_map<string, bool> visited;
+
+        citiesToVisit.push(startingCity);
+
+        visited[startingCity] = true;
+
+        cout << "\nBFS starting from "
+             << startingCity << ":\n";
+
+        while (!citiesToVisit.empty()) {
+
+            string currentCity = citiesToVisit.front();
+
+            citiesToVisit.pop();
+
+            cout << currentCity << endl;
+
+            for (int i = 0;
+                 i < graph[currentCity].size();
+                 i++) {
+
+                string neighbor =
+                    graph[currentCity][i];
+
+                if (visited[neighbor] == false) {
+
+                    visited[neighbor] = true;
+
+                    citiesToVisit.push(neighbor);
+                }
+            }
+        }
+    }
+};
+
+
+int main() {
+
+    // vector stores all of our wildfire locations
+    vector<Location> locations;
+
+
+    // weather values are based on National Weather Service
+    // airport weather observations
+
+    Location sanDiego;
+
+    sanDiego.name = "San Diego";
+    sanDiego.weatherStation = "San Diego International Airport";
+
+    sanDiego.temperature = 75;
+    sanDiego.humidity = 60;
+    sanDiego.windSpeed = 6;
+
+    // simplified 1-10 values for the class project
+    sanDiego.droughtLevel = 5;
+    sanDiego.vegetationDryness = 5;
+
+    locations.push_back(sanDiego);
+
+
+
+    Location losAngeles;
+
+    losAngeles.name = "Los Angeles";
+    losAngeles.weatherStation = "Los Angeles International Airport";
+
+    losAngeles.temperature = 69.1;
+    losAngeles.humidity = 90;
+    losAngeles.windSpeed = 3;
+
+    losAngeles.droughtLevel = 6;
+    losAngeles.vegetationDryness = 6;
+
+    locations.push_back(losAngeles);
+
+
+
+    Location sacramento;
+
+    sacramento.name = "Sacramento";
+    sacramento.weatherStation = "Sacramento Executive Airport";
+
+    sacramento.temperature = 91.9;
+    sacramento.humidity = 27;
+    sacramento.windSpeed = 8;
+
+    sacramento.droughtLevel = 7;
+    sacramento.vegetationDryness = 8;
+
+    locations.push_back(sacramento);
+
+
+
+    Location sanFrancisco;
+
+    sanFrancisco.name = "San Francisco";
+    sanFrancisco.weatherStation = "San Francisco International Airport";
+
+    sanFrancisco.temperature = 60.1;
+    sanFrancisco.humidity = 84;
+    sanFrancisco.windSpeed = 13;
+
+    sanFrancisco.droughtLevel = 4;
+    sanFrancisco.vegetationDryness = 4;
+
+    locations.push_back(sanFrancisco);
+
+
+
+    Location fresno;
+
+    fresno.name = "Fresno";
+    fresno.weatherStation = "Fresno Air Terminal";
+
+    fresno.temperature = 99;
+    fresno.humidity = 14;
+    fresno.windSpeed = 12;
+
+    fresno.droughtLevel = 8;
+    fresno.vegetationDryness = 9;
+
+    locations.push_back(fresno);
+
+
+
+    // calculates the wildfire risk for each location
+    for (int i = 0; i < locations.size(); i++) {
+
+        locations[i].riskScore =
+            calculateRisk(locations[i]);
+
+        locations[i].riskLevel =
+            getRiskLevel(locations[i].riskScore);
+    }
+
+
+    // list stores the names of the locations
+    list<string> cityList;
+
+    for (int i = 0; i < locations.size(); i++) {
+
+        cityList.push_back(locations[i].name);
+    }
+
+
+    // hash table stores locations using the city name as the key
+    unordered_map<string, Location> cityTable;
+
+    for (int i = 0; i < locations.size(); i++) {
+
+        cityTable[locations[i].name] = locations[i];
+    }
+
+
+    // stack stores previous searches
+    stack<string> searchHistory;
+
+
+    // stores locations that are waiting to be processed
+    queue<string> processingQueue;
+
+    for (int i = 0; i < locations.size(); i++) {
+
+        processingQueue.push(locations[i].name);
+    }
+
+
+    // creates the binary search tree
+    // AI was used to help structure and understand the implementation of this section.
+    TreeNode* root = nullptr;
+
+    for (int i = 0; i < locations.size(); i++) {
+
+        root = insertTree(root, locations[i]);
+    }
+
+
+    // creates the graph
+    CaliforniaGraph californiaGraph;
+
+
+    // the graph connects different California regions
+    californiaGraph.addConnection(
+        "San Diego",
+        "Los Angeles"
+    );
+
+    californiaGraph.addConnection(
+        "Los Angeles",
+        "Fresno"
+    );
+
+    californiaGraph.addConnection(
+        "Fresno",
+        "Sacramento"
+    );
+
+    californiaGraph.addConnection(
+        "Sacramento",
+        "San Francisco"
+    );
+
+    californiaGraph.addConnection(
+        "Fresno",
+        "San Francisco"
+    );
+
+
+    int choice = -1;
+
+
+    while (choice != 0) {
+
+        cout << "\n=====================================\n";
+        cout << " California Wildfire Risk Predictor\n";
+        cout << "=====================================\n";
+
+        cout << "1. View all locations\n";
+        cout << "2. Search for a location\n";
+        cout << "3. Sort locations by risk\n";
+        cout << "4. View risk visualization\n";
+        cout << "5. View nearby locations\n";
+        cout << "6. Run BFS on the graph\n";
+        cout << "7. View processing queue\n";
+        cout << "8. View search history\n";
+        cout << "9. View risk tree\n";
+        cout << "10. View city list\n";
+        cout << "11. Hash table lookup\n";
+        cout << "0. Exit\n";
+
+        cout << "\nEnter your choice: ";
+
+        cin >> choice;
+
+        cin.ignore();
+
+
+        // shows every location
+        if (choice == 1) {
+
+            for (int i = 0; i < locations.size(); i++) {
+
+                displayLocation(locations[i]);
+            }
+        }
+
+
+        // uses linear search
+        else if (choice == 2) {
+
+            string city;
+
+            cout << "\nEnter a city name: ";
+
+            getline(cin, city);
+
+
+            // stores the search in the stack
+            searchHistory.push(city);
+
+
+            int cityIndex =
+                linearSearch(locations, city);
+
+
+            if (cityIndex != -1) {
+
+                cout << "\nCity found!\n";
+
+                displayLocation(
+                    locations[cityIndex]
+                );
+            }
+
+            else {
+
+                cout << "\nCity not found.\n";
+            }
+        }
+
+
+        // uses bubble sort
+        else if (choice == 3) {
+
+            // makes a copy so we do not change the original vector
+            vector<Location> sortedLocations =
+                locations;
+
+
+            bubbleSort(sortedLocations);
+
+
+            cout << "\nHighest to Lowest Wildfire Risk:\n\n";
+
+
+            for (int i = 0;
+                 i < sortedLocations.size();
+                 i++) {
+
+                cout << left
+                     << setw(15)
+                     << sortedLocations[i].name
+
+                     << "Score: "
+
+                     << fixed
+                     << setprecision(1)
+
+                     << sortedLocations[i].riskScore
+
+                     << "  "
+
+                     << sortedLocations[i].riskLevel
+
+                     << endl;
+            }
+        }
+
+
+        // simple console visualization
+        else if (choice == 4) {
+
+            cout << "\nWildfire Risk Visualization\n\n";
+
+
+            for (int i = 0; i < locations.size(); i++) {
+
+                displayRiskBar(locations[i]);
+            }
+        }
+
+
+        // uses the graph
+        else if (choice == 5) {
+
+            string city;
+
+            cout << "\nEnter a city name: ";
+
+            getline(cin, city);
+
+
+            californiaGraph.showConnections(city);
+        }
+
+
+        // runs BFS
+        else if (choice == 6) {
+
+            string city;
+
+            cout << "\nEnter the starting city: ";
+
+            getline(cin, city);
+
+
+            californiaGraph.BFS(city);
+        }
+
+
+        // displays the queue
+        else if (choice == 7) {
+
+            // makes a copy so the actual queue is not deleted
+            queue<string> tempQueue =
+                processingQueue;
+
+
+            cout << "\nProcessing Queue:\n";
+
+
+            while (!tempQueue.empty()) {
+
+                cout << tempQueue.front() << endl;
+
+                tempQueue.pop();
+            }
+        }
+
+
+        // displays the stack
+        else if (choice == 8) {
+
+            // makes a copy so the real search history stays saved
+            stack<string> tempStack =
+                searchHistory;
+
+
+            cout << "\nSearch History:\n";
+
+
+            if (tempStack.empty()) {
+
+                cout << "No searches yet.\n";
+            }
+
+
+            while (!tempStack.empty()) {
+
+                cout << tempStack.top() << endl;
+
+                tempStack.pop();
+            }
+        }
+
+
+        // displays the binary search tree
+        else if (choice == 9) {
+
+            cout << "\nRisk Tree "
+                 << "(Lowest to Highest):\n\n";
+
+
+            displayTree(root);
+        }
+
+
+        // displays the list data structure
+        else if (choice == 10) {
+
+            cout << "\nLocations Stored in the List:\n";
+
+
+            for (string city : cityList) {
+
+                cout << city << endl;
+            }
+        }
+
+
+        // demonstrates the hash table
+        else if (choice == 11) {
+
+            string city;
+
+            cout << "\nEnter a city name: ";
+
+            getline(cin, city);
+
+
+            // checks if the key exists
+            if (cityTable.find(city) !=
+                cityTable.end()) {
+
+                cout << "\nFound using the hash table!\n";
+
+                displayLocation(cityTable[city]);
+            }
+
+            else {
+
+                cout << "\nCity not found.\n";
+            }
+        }
+
+
+        else if (choice == 0) {
+
+            cout << "\nGoodbye!\n";
+        }
+
+
+        else {
+
+            cout << "\nPlease enter a valid option.\n";
+        }
+    }
+
+
+    return 0;
+}
